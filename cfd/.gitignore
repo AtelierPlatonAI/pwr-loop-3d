@@ -1,0 +1,6 @@
+case/illegalFaces
+case/badFaces
+case/constant/triSurface/*.obj
+case/constant/triSurface/*.vtp
+case/constant/polyMesh/
+case/constant/extendedFeatureEdgeMesh/

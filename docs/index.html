@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0A0E14">
+<meta name="color-scheme" content="dark">
+<title>Le voyage d'une molécule d'eau dans un réacteur nucléaire</title>
+<meta name="description" content="Suivez une molécule d'eau pendant un tour de la boucle primaire d'un réacteur à eau sous pression : cuve, cœur, générateur de vapeur, pompe. Maquette 3D reconstituée à partir de documents publics de la NRC, simulation 1D et CFD OpenFOAM.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="Le voyage d'une molécule d'eau dans un réacteur nucléaire">
+<meta property="og:description" content="Un tour de la boucle primaire d'un REP 4 boucles (Wolf Creek, données publiques NRC), en 3D et en simulation.">
+<meta property="og:url" content="https://atelierplatonai.github.io/pwr-loop-3d/">
+<meta property="og:image" content="https://atelierplatonai.github.io/pwr-loop-3d/poster.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Le voyage d'une molécule d'eau dans un réacteur nucléaire">
+<meta name="twitter:description" content="Un tour de la boucle primaire d'un REP 4 boucles (Wolf Creek, données publiques NRC), en 3D et en simulation.">
+<meta name="twitter:image" content="https://atelierplatonai.github.io/pwr-loop-3d/poster.jpg">
+<link rel="icon" href="data:,">
+<link rel="preload" href="fonts/Inter-SemiBold.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="viewer.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="stage"></div>
+
+<div id="hud" hidden>
+  <div id="top">
+    <section class="card" id="topcard">
+      <h1>Le voyage d'une molécule d'eau dans un réacteur nucléaire</h1>
+      <div class="sub">Boucle primaire d'un REP 4 boucles (centrale de Wolf Creek, données publiques NRC)</div>
+    </section>
+    <div class="pills">
+      <button class="pill" id="btn-follow" type="button" aria-pressed="false">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
+        <span>Suivre la molécule</span>
+      </button>
+      <button class="pill" id="btn-home" type="button">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+        <span>Vue d'ensemble</span>
+      </button>
+      <button class="pill" id="btn-cfd" type="button" aria-pressed="true">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8c4-4 7 4 11 0s5-2 7 0M3 14c4-4 7 4 11 0s5-2 7 0M3 20c4-4 7 4 11 0s5-2 7 0"/></svg>
+        <span>Lignes CFD</span>
+      </button>
+      <button class="pill" id="btn-about" type="button" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/></svg>
+        <span>À propos</span>
+      </button>
+    </div>
+  </div>
+
+  <div id="hint" class="card is-on" role="note">Glissez pour tourner, pincez pour zoomer.</div>
+
+  <div id="bottom">
+    <div class="card" id="event" hidden aria-live="polite"><span class="event-dot"></span><span id="event-text"></span></div>
+
+    <section class="card" id="live" aria-live="off" aria-label="Position de la molécule">
+      <div class="live-head">
+        <div class="seg-name" id="live-seg">pompe primaire</div>
+        <span class="chip" id="live-state">Eau</span>
+      </div>
+      <div class="vals">
+        <div><span class="k">Temps</span><span class="v mono" id="live-time">0,0 s</span></div>
+        <div><span class="k">Température</span><span class="v mono" id="live-temp">291 °C</span></div>
+        <div><span class="k">Vitesse</span><span class="v mono" id="live-speed">6,2 m/s</span></div>
+      </div>
+      <div class="legend" aria-label="Échelle de température de 290 à 330 degrés Celsius">
+        <span class="mono">290 °C</span><span class="bar" id="legend-bar"><i id="legend-marker"></i></span><span class="mono">330 °C</span>
+      </div>
+    </section>
+
+    <section class="card" id="transport" aria-label="Lecture">
+      <button class="play" id="btn-play" type="button" aria-label="Lecture">
+        <svg class="i-play" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.6-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
+        <svg class="i-pause" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="4.2" height="14" rx="1.2"/></svg>
+      </button>
+      <div class="timeline" id="timeline">
+        <div class="ticks" id="ticks"></div>
+        <input id="seek" type="range" min="0" max="10" step="0.01" value="0" aria-label="Temps de la simulation">
+      </div>
+      <div class="speeds" role="group" aria-label="Vitesse de lecture">
+        <button type="button" data-speed="0.25">×0,25</button>
+        <button type="button" data-speed="0.5">×0,5</button>
+        <button type="button" data-speed="1" class="is-on">×1</button>
+        <button type="button" data-speed="2">×2</button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div id="about" class="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="about-title">
+  <div class="sheet-card">
+    <button class="icon-btn sheet-close" id="about-close" type="button" aria-label="Fermer">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <h2 id="about-title">À propos</h2>
+    <p class="lead">Boucle primaire d'un REP 4 boucles (centrale de Wolf Creek, données publiques NRC).</p>
+    <p class="disclaimer">Maquette reconstituée : les plans d'implantation d'une centrale ne sont pas publics. Sans lien avec Wolf Creek ni avec l'exploitant.</p>
+
+    <h3>Ce qui est simulé</h3>
+    <p>Un tour complet de la boucle primaire numéro 1 : pompe, branche froide, cuve (descente annulaire, fond de cuve, cœur, plénum supérieur), branche chaude, générateur de vapeur (boîte à eau, tubes en U), branche en U. Un tour dure environ <span id="about-loop">10</span> secondes.</p>
+    <ul>
+      <li>La boucle est calculée par un modèle 1D (débit, volumes, températures, temps de passage de chaque tronçon).</li>
+      <li>L'intérieur de la cuve est calculé en CFD avec OpenFOAM (2,8 millions de cellules, k-oméga SST). Les lignes fines sont des lignes de courant de ce calcul. La molécule suit l'une d'elles dans la cuve.</li>
+      <li>La température monte de <span id="about-tcold">291</span> à <span id="about-thot">327</span> °C dans le cœur et redescend dans les tubes du générateur de vapeur. Le débit de la boucle est d'environ <span id="about-flow">4,2</span> tonnes d'eau par seconde.</li>
+    </ul>
+
+    <h3>Les sources</h3>
+    <ul id="about-sources"></ul>
+    <p>Les formes et les dimensions viennent de ces documents publics. Chaque valeur du modèle garde son statut (lue dans un tableau, mesurée sur une figure, calculée, estimée).</p>
+
+    <h3>Ce qui est estimé</h3>
+    <ul>
+      <li>L'implantation de la boucle (distances et hauteurs entre la cuve, le générateur de vapeur et la pompe) n'est pas publique : elle est reconstituée.</li>
+      <li>Les formes du générateur de vapeur et de la pompe sont simplifiées d'après les figures des manuels de formation de la NRC.</li>
+      <li>Le calcul CFD est arrêté avant convergence complète : le détail du fond de cuve est un instantané plausible de l'écoulement moyen.</li>
+    </ul>
+
+    <h3>Un destin possible pour l'azote 16</h3>
+    <p>Dans le cœur, un neutron rapide (plus de 10 MeV environ) peut arracher un proton à un noyau d'oxygène 16 : il devient de l'azote 16. C'est rare pour une molécule donnée, mais cela arrive en permanence dans le cœur pris dans son ensemble. L'azote 16 a une demi-vie de 7,13 s, puis il redevient de l'oxygène 16 en émettant un rayon gamma de 6,1 ou 7,1 MeV.</p>
+    <p>Ici on montre <strong>un destin possible</strong> : naissance dans la moitié haute du cœur, désintégration dans les tubes du générateur de vapeur, environ 3,8 s plus tard. On parle de « son atome d'oxygène », car on ne prétend pas que la molécule d'eau reste intacte. Selon le modèle 1D, <span id="about-n16">88</span> % de l'azote 16 est encore là à l'entrée du générateur de vapeur : c'est pourquoi les centrales surveillent les fuites de tubes avec des détecteurs d'azote 16 sur les lignes de vapeur.</p>
+
+    <h3>Liens</h3>
+    <p><a href="https://github.com/AtelierPlatonAI/pwr-loop-3d" target="_blank" rel="noopener noreferrer">Code source sur GitHub</a></p>
+    <p id="about-video" hidden><a id="about-video-link" href="#" target="_blank" rel="noopener noreferrer">Voir la vidéo (format 4:5)</a></p>
+    <p><a href="https://atelier-platon.ai" target="_blank" rel="noopener noreferrer">atelier-platon.ai</a></p>
+  </div>
+</div>
+
+<div id="loader" role="status" aria-live="polite">
+  <div class="loader-inner">
+    <div class="loader-title">Le voyage d'une molécule d'eau</div>
+    <div class="loader-bar"><div class="loader-fill" id="loader-fill"></div></div>
+    <div class="loader-text" id="loader-text">Chargement de la maquette 3D</div>
+  </div>
+</div>
+
+<noscript><div class="fatal">Cette maquette 3D a besoin de JavaScript.</div></noscript>
+<script>
+  // Guard: if the 3D library cannot load (no import map support, blocked CDN), say so instead of loading forever.
+  (function () {
+    function giveUp(text) {
+      if (window.__pwrStarted) return;
+      var t = document.getElementById('loader-text');
+      var bar = document.querySelector('.loader-bar');
+      if (t) t.textContent = text;
+      if (bar) bar.style.visibility = 'hidden';
+    }
+    if (!(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('importmap'))) {
+      giveUp('Ce navigateur est trop ancien pour la 3D. Ouvrez le lien dans Safari ou Chrome.');
+      return;
+    }
+    window.__pwrGiveUp = function () { giveUp('Impossible de charger la 3D. Vérifiez votre connexion et rechargez la page.'); };
+    setTimeout(window.__pwrGiveUp, 25000);
+  })();
+</script>
+<script type="module" src="viewer.js" onerror="window.__pwrGiveUp &amp;&amp; window.__pwrGiveUp()"></script>
+</body>
+</html>

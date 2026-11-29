@@ -10,7 +10,7 @@
   "cherenkov": "#5B6BFF",
   "molecule": "#FFF7EB",
   "n16_event": "#FF3FA4",
-  "temperature_range_c": [290.0, 325.0],
+  "temperature_range_c": [290.0, 330.0],
   "temperature_stops": [[0.0, "#1E6FD9"], [0.38, "#19C3C3"], [0.55, "#F1E7C9"], [0.74, "#F2B134"], [1.0, "#FF6A2B"]],
   "temperature_interpolation": "OKLCH between stops (see temp_color_lin in blender/color_test.py)",
   "render": {"engine": "CYCLES", "view_transform": "AgX", "look": "AgX - Medium High Contrast", "bloom": "compositor Glare Bloom, threshold 1.2, strength 0.4, size 0.55"},
